@@ -6,6 +6,10 @@
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/pointing.h>
 
+/* Keyboard Proxy ABI v2: both sides of each modifier are required. */
+#define SYM_A(key) LA(RA(key))
+#define SYM_B(key) LC(RC(key))
+
 /*
  * KOMETA 42-key:
  *   - Miryoku QWERTY layer organization with MIRYOKU_NAV=VI
@@ -20,8 +24,20 @@
  *   thumbs: 36..41
  */
 
+/* Suppress PAN on extra held modifiers, especially GUI + Meh = Hyper. */
+#define PAN_CELLS #binding-cells = <0>;
+#define PAN_GUARD(id, key, extra) \
+    id: id { \
+        compatible = "zmk,behavior-mod-morph"; \
+        PAN_CELLS \
+        bindings = <&kp key>, <&none>; \
+        mods = <(extra)>; \
+        keep-mods = <(extra)>; \
+    };
+#define PAN_MEH(id, key) PAN_GUARD(id, LC(LA(LS(key))), MOD_LGUI | MOD_RGUI)
+
 /* Layer indices:
- * 0 Base, 1 Button, 2 Nav, 3 Mouse, 4 Media, 5 Num, 6 Sym, 7 Fun
+ * 0 Base, 1 Button, 2 Nav, 3 Mouse, 4 Media, 5 Num, 6 Sym, 7 Fun, 8 PAN
  */
 
 /* Miryoku thumb layer-taps stay deliberately simple/predictable. */
@@ -49,6 +65,20 @@
 
 / {
     behaviors {
+        PAN_MEH(pan_hist, F1)
+        PAN_MEH(pan_book, F2)
+        PAN_MEH(pan_ai, F3)
+        PAN_MEH(pan_struct, F4)
+        PAN_MEH(pan_left, F5)
+        PAN_MEH(pan_tree, F6)
+        PAN_MEH(pan_search, F7)
+        PAN_MEH(pan_right, F8)
+        PAN_MEH(pan_git, F9)
+        PAN_MEH(pan_db, F10)
+        PAN_MEH(pan_term, F11)
+        PAN_MEH(pan_inspect, F12)
+        PAN_GUARD(pan_focus, LC(LG(LS(F1))), MOD_LALT | MOD_RALT)
+
         /*
          * urob-style home-row mods.
          * Left HRM holds only cleanly with the right physical half or thumbs.
@@ -90,7 +120,7 @@
             >;
         };
 
-        /* Hold Z or Slash for Button; tap them normally during typing. */
+        /* Hold Z for PAN or Slash for Button; tap them normally during typing. */
         btl: bottom_layer_tap {
             compatible = "zmk,behavior-hold-tap";
             label = "Bottom Layer Tap";
@@ -157,7 +187,7 @@
             bindings = <
                 /* outer */ &none  &kp Q  &kp W  &kp E  &kp R  &kp T    &kp Y  &kp U  &kp I  &kp O  &kp P  &kp LEFT_BRACKET /* outer */
                 /* outer */ &mt LC(LA(LS(LGUI))) F13  &hml LGUI A  &hml LALT S  &hml LCTRL D  &hml LSHFT F  &kp G    &kp H  &hmr LSHFT J  &hmr LCTRL K  &hmr LALT L  &hmr LGUI SEMI  &mt LC(LA(LS(LGUI))) SQT /* outer */
-                /* outer */ &kp LSHFT  &btl 1 Z  &kp X  &kp C  &kp V  &kp B    &kp N  &kp M  &kp COMMA  &kp DOT  &btl 1 SLASH  &comma_mt RSHFT RA(F22) /* outer */
+                /* outer */ &kp LSHFT  &btl 8 Z  &kp X  &kp C  &kp V  &kp B    &kp N  &kp M  &kp COMMA  &kp DOT  &btl 1 SLASH  &comma_mt RSHFT SYM_A(F17) /* outer */
 
                 &lt 4 ESC  &lt 2 SPACE  &lt 3 TAB    &lt 6 RET  &lt 5 BSPC  &lt 7 DEL
             >;
@@ -178,8 +208,8 @@
             display-name = "Nav";
             bindings = <
                 &none  &none  &none  &kp LC(LA(LS(LG(E))))  &none  &none    &kp HOME  &kp PG_DN  &kp PG_UP  &kp END  &kp INS  &none
-                &kp LC(LA(LGUI))  &kp LGUI  &kp LALT  &kp LCTRL  &kp LSHFT  &kp LC(LA(LS(G)))    &kp LEFT  &kp DOWN  &kp UP  &kp RIGHT  &kp LC(LA(LS(LG(F12))))  &kp RA(F21)
-                &none  &kp LC(LA(LS(LG(Z))))  &none  &kp LC(LA(LS(LG(C))))  &none  &kp LC(LA(LS(LG(B))))    &none  &none  &kp RA(F24)  &kp RC(RA(F24))  &kp RC(F23)  &key_repeat
+                &kp LC(LA(LGUI))  &kp LGUI  &kp LALT  &kp LCTRL  &kp LSHFT  &kp LC(LA(LS(G)))    &kp LEFT  &kp DOWN  &kp UP  &kp RIGHT  &kp LC(LA(LS(LG(F12))))  &kp SYM_B(F15)
+                &none  &kp LC(LA(LS(LG(Z))))  &none  &kp LC(LA(LS(LG(C))))  &none  &kp LC(LA(LS(LG(B))))    &kp LG(BSLH)  &kp LG(LS(BSLH))  &kp SYM_A(F24)  &kp SYM_B(F24)  &kp SYM_B(F23)  &key_repeat
 
                 &none  &none  &none    &kp RET  &kp BSPC  &kp DEL
             >;
@@ -200,7 +230,7 @@
             display-name = "Media";
             bindings = <
                 &none  &none  &none  &none  &none  &kp LG(LS(N4))   &kp C_PREV  &kp C_VOL_DN  &kp C_VOL_UP  &kp C_NEXT  &kp C_BRI_DN  &kp C_BRI_UP
-                &none  &kp LGUI  &kp LALT  &kp LCTRL  &kp LSHFT  &kp LG(LS(N2))    &double_shift  &kp F15  &kp F16  &kp F17  &kp LC(LA(LS(LG(F1))))  &studio_unlock
+                &none  &kp LGUI  &kp LALT  &kp LCTRL  &kp LSHFT  &kp LG(LS(N2))    &none  &kp F15  &kp F16  &kp F17  &kp LC(LA(LS(LG(F1))))  &studio_unlock
                 &none  &none  &none  &none  &none  &none    &none  &none  &none  &none  &none  &none
                 &none  &none  &none    &kp LC(LA(LS(LG(F9))))  &kp C_PP  &kp C_MUTE
             >;
@@ -209,10 +239,10 @@
         num_layer {
             display-name = "Num";
             bindings = <
-                &none  &kp F19  &kp N7  &kp N8  &kp N9  &kp RC(F19)    &none  &none  &none  &none  &none  &none
-                &none  &kp F21  &kp N4  &kp N5  &kp N6  &kp EQUAL      &none  &kp LSHFT  &kp LCTRL  &kp LALT  &kp LGUI  &kp LC(LA(LGUI))
-                &none  &kp F20  &kp N1  &kp N2  &kp N3  &kp F22        &none  &none  &none  &none  &none  &none
-                &kp RA(F23)  &kp N0  &kp MINUS    &none  &none  &none
+                &none  &kp SYM_A(F19)  &kp N7  &kp N8  &kp N9  &kp SYM_B(F19)    &none  &none  &none  &none  &none  &none
+                &none  &kp SYM_A(F21)  &kp N4  &kp N5  &kp N6  &kp EQUAL      &none  &kp LSHFT  &kp LCTRL  &kp LALT  &kp LGUI  &kp LC(LA(LGUI))
+                &none  &kp SYM_A(F20)  &kp N1  &kp N2  &kp N3  &kp SYM_A(F22)        &none  &none  &none  &none  &none  &none
+                &kp SYM_B(F17)  &kp N0  &kp MINUS    &none  &none  &none
             >;
         };
 
@@ -220,9 +250,9 @@
         sym_layer {
             display-name = "Sym";
             bindings = <
-                &none  &kp F18      &kp RA(F18)  &kp ASTRK  &kp F23     &kp RC(F18)    &sys_reset  &none  &none  &none  &none  &none
-                &none  &kp RC(F21)  &kp RA(F19)  &kp PRCNT  &kp RA(F20) &kp PLUS       &none  &kp LSHFT  &kp LCTRL  &kp LALT  &kp LGUI  &none
-                &none  &kp RC(F20)  &kp EXCL     &kp F24    &kp RC(F24) &kp RC(F22)    &none  &none  &none  &none  &none  &none
+                &none  &kp SYM_A(F18)      &kp SYM_A(F14)  &kp ASTRK  &kp SYM_A(F23)     &kp SYM_B(F18)    &sys_reset  &none  &none  &none  &none  &none
+                &none  &kp SYM_B(F21)  &kp SYM_B(F14)  &kp PRCNT  &kp SYM_A(F15) &kp PLUS       &none  &kp LSHFT  &kp LCTRL  &kp LALT  &kp LGUI  &none
+                &none  &kp SYM_B(F20)  &kp EXCL     &kp SYM_A(F16)    &kp SYM_B(F16) &kp SYM_B(F22)    &none  &none  &none  &none  &none  &none
                 &kp LPAR  &kp RPAR  &kp UNDER    &none  &none  &none
             >;
         };
@@ -234,6 +264,17 @@
                 &none  &kp F11  &kp F4  &kp F5  &kp F6  &kp LC(LG(Q))     &none  &kp LSHFT  &kp LCTRL  &kp LALT  &kp LGUI  &none
                 &none  &kp F10  &kp F1  &kp F2  &kp F3  &kp LC(DOWN)    &none  &none  &none  &none  &none  &none
                 &kp LC(LG(SPACE))  &kp SPACE  &kp TAB    &none  &none  &none
+            >;
+        };
+
+        pan_layer {
+            display-name = "PAN";
+            bindings = <
+                &none  &kp LG(Z)  &kp LG(X)  &kp LG(C)  &kp LG(V)  &kp LC(LA(LS(LG(BSLH))))    &pan_hist  &pan_book  &pan_ai  &pan_struct  &none  &none
+                &none  &mt LGUI LG(A)  &kp LALT  &kp LCTRL  &kp LSHFT  &none    &pan_left  &pan_tree  &pan_search  &pan_right  &pan_focus  &none
+                &none  &kp LG(Z)  &kp LG(X)  &kp LG(C)  &kp LG(V)  &kp LG(LS(Z))    &pan_git  &pan_db  &pan_term  &pan_inspect  &none  &none
+
+                &mkp RCLK  &mkp LCLK  &kp LG(GRAVE)   &mkp RCLK  &mkp LCLK  &mkp MCLK
             >;
         };
     };
